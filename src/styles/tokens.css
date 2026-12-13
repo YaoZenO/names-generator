@@ -1,0 +1,79 @@
+/* ============================================================
+   tokens.css — 设计 tokens
+   取值与 kasai-space 主站 site.css §1 / §15 保持一致（2026-12-14 抄录）。
+   两态语义：系统偏好 + 手动 class 可覆盖（主站额外有日出日落时间层，
+   本项目未实现，理由见 README「与主站的差异」）。
+   ============================================================ */
+
+:root {
+  /* 纸与墨 */
+  --paper: #faf6ee;
+  --ink: #1b1712;
+  --ink-2: #5a5247; /* 次级文字，纸底 7.4:1 达 AA */
+  --ink-3: #7a7062; /* 3.3:1，仅限大字号或非文字场合 */
+
+  /* 强调：陶土深调；#d97757 在暖纸上仅 2.98:1，只准做非文字装饰 */
+  --accent: #a8482c;
+  --accent-strong: #8c3a22;
+  --accent-soft: rgba(168, 72, 44, 0.12);
+
+  /* 线与底 */
+  --line: rgba(27, 23, 18, 0.22);
+  --chip-line: rgba(27, 23, 18, 0.08);
+  --panel: #fffdf7;
+
+  /* 圆角：全站只允许三档 + 胶囊 */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-card: 16px;
+
+  /* 字体栈：与主站同源。拉丁轨主站自托管，本项目未自托管，回退系统字体 */
+  --font-sans: "Nunito Sans", "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --font-serif-title: "Fraunces", "Songti SC", "STSong", "SimSun",
+    "Source Han Serif SC", "Noto Serif CJK SC", Georgia, serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo,
+    "Courier New", monospace;
+
+  /* 触控最小尺寸 */
+  --tap: 44px;
+
+  color-scheme: light;
+}
+
+/* 暗态：值抄自主站 site.css §15 的 prefers-color-scheme 分支 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-user-color-scheme]) {
+    --paper: #12100e;
+    --ink: #e5ded2;
+    --ink-2: #b3aa9c;
+    --ink-3: #8f877a;
+    --accent: #d97757;
+    --accent-strong: #eea883;
+    --accent-soft: rgba(217, 119, 87, 0.12);
+    --line: rgba(229, 222, 210, 0.22);
+    --chip-line: rgba(229, 222, 210, 0.1);
+    --panel: #242019;
+    color-scheme: dark;
+  }
+}
+
+/* 手动覆盖：data-user-color-scheme 写在 <html> 上 */
+:root[data-user-color-scheme='dark'] {
+  --paper: #12100e;
+  --ink: #e5ded2;
+  --ink-2: #b3aa9c;
+  --ink-3: #8f877a;
+  --accent: #d97757;
+  --accent-strong: #eea883;
+  --accent-soft: rgba(217, 119, 87, 0.12);
+  --line: rgba(229, 222, 210, 0.22);
+  --chip-line: rgba(229, 222, 210, 0.1);
+  --panel: #242019;
+  color-scheme: dark;
+}
+
+:root[data-user-color-scheme='light'] {
+  color-scheme: light;
+}

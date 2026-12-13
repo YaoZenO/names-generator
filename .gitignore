@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.astro/
+
+# Vercel 本地绑定
+.vercel/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# WorkBuddy 工作记忆（不入库）
+.workbuddy/

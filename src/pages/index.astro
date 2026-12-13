@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// 生成器清单。live=false 表示尚未开放，入口不可点（不做空洞页面）。
+// 描述文字来自各函数真实支持的参数（核对 src/vendor/hetu/src/index.js 与 index.d.ts）。
+const groups = [
+  {
+    name: '人物',
+    items: [
+      { slug: 'name', name: '人名', desc: '姓氏加名字，可指定性别、样式、姓氏与中间字', live: true },
+      { slug: 'dao', name: '法号', desc: '可指定性别、称号与首字，带稀有度', live: false },
+    ],
+  },
+  {
+    name: '势力与地理',
+    items: [
+      { slug: 'clan', name: '门派', desc: '可指定类别', live: false },
+      { slug: 'nation', name: '国家', desc: '可指定类别，带稀有度', live: false },
+      { slug: 'location', name: '据点', desc: '可指定类别，带稀有度', live: false },
+      { slug: 'zone', name: '地域', desc: '可指定类别，带稀有度', live: false },
+    ],
+  },
+  {
+    name: '功法与典籍',
+    items: [
+      { slug: 'skill', name: '功法', desc: '可指定长度、类别、前缀与数词，带稀有度', live: false },
+      { slug: 'book', name: '秘籍', desc: '可指定长度、前缀、类别与后缀，带稀有度', live: false },
+    ],
+  },
+  {
+    name: '生灵与器物',
+    items: [
+      { slug: 'creature', name: '生灵', desc: '可指定类别与稀有度', live: false },
+      { slug: 'material', name: '材料', desc: '可指定类别、稀有度与后缀', live: false },
+      { slug: 'talisman', name: '法宝', desc: '可指定类别、稀有度与后缀', live: false },
+      { slug: 'alchemy', name: '丹药', desc: '可指定类别', live: false },
+    ],
+  },
+];
+
+const total = groups.reduce((n, g) => n + g.items.length, 0);
+const liveCount = groups.reduce((n, g) => n + g.items.filter((i) => i.live).length, 0);
+---
+
+<BaseLayout
+  title="取名台 · 十二个生成器"
+  description="人名、法号、功法、门派、国家、据点、地域等生成器。纯前端运行，无后端、无账号。"
+>
+  <nav class="crumb" aria-label="面包屑">
+    <a href="https://www.040925.xyz">主站</a> / 工具
+  </nav>
+
+  <div class="eyebrow">Tools · 取名台</div>
+  <h1 class="page-title">工具箱</h1>
+  <p class="lead">
+    每个生成器一个独立地址。摇出候选，看中的钉住，剩下的重摇。全部在浏览器端完成，不上传任何内容。
+  </p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat-label">已开放</span>
+      <span class="stat-value">{liveCount}</span>
+      <span class="stat-suffix">共 {total} 个生成器，其余待开放</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">词库</span>
+      <span class="stat-value">34</span>
+      <span class="stat-suffix">个 JSON 文件，2,784 条词条</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">运行时依赖</span>
+      <span class="stat-value">0</span>
+      <span class="stat-suffix">纯前端，无后端、无账号</span>
+    </div>
+  </div>
+
+  <section class="section">
+    <h2 class="section-title">按用途分组</h2>
+    <p class="section-note">每个入口只写它实际支持的参数，不做统一表单。未开放的入口不可点。</p>
+
+    {
+      groups.map((g) => (
+        <div class="group">
+          <div class="group-name">{g.name}</div>
+          <div class="entries">
+            {g.items.map((it) =>
+              it.live ? (
+                <a class="entry" href={`/${it.slug}/`}>
+                  <span class="entry-name">{it.name}</span>
+                  <span class="entry-desc">{it.desc}</span>
+                  <span class="entry-go">进入 →</span>
+                </a>
+              ) : (
+                <span class="entry" aria-disabled="true">
+                  <span class="entry-name">{it.name}</span>
+                  <span class="entry-desc">{it.desc}</span>
+                  <span class="entry-go">待开放</span>
+                </span>
+              ),
+            )}
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <p style="margin-top:26px">
+    <button class="theme-toggle" type="button" data-theme-toggle>切到暗色</button>
+  </p>
+</BaseLayout>

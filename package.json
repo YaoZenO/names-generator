@@ -1,0 +1,16 @@
+{
+  "name": "names-generator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "取名台：人名、地名、国家名等生成器。纯前端，无后端、无账号。",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node tools/check-wordbanks.mjs && node tools/check-naming.mjs"
+  },
+  "devDependencies": {
+    "astro": "^7.4.13"
+  }
+}

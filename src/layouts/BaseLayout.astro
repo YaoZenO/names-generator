@@ -1,0 +1,72 @@
+---
+import '../styles/tokens.css';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // 首屏前应用主题，避免闪烁。语义：URL 参数 > 手动保存 > 系统偏好。
+      try {
+        var KEY = 'names-generator:theme';
+        var q = new URLSearchParams(location.search).get('theme');
+        var v = q === 'dark' || q === 'light' ? q : localStorage.getItem(KEY);
+        if (v === 'dark' || v === 'light') {
+          document.documentElement.setAttribute('data-user-color-scheme', v);
+          if (q) localStorage.setItem(KEY, q);
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <slot />
+      <footer class="foot">
+        <p>
+          词库与生成算法来自 <code>random_chinese_fantasy_names</code> 0.1.18，MIT 许可，
+          Copyright (c) 2021 Hetu（河图）。许可证全文见
+          <a href="/hetu-LICENSE.txt">许可证全文</a>。
+        </p>
+        <p>
+          本站在浏览器端完成全部生成，不上传任何输入内容，无账号、无后端。
+          <a href="https://www.040925.xyz">返回主站</a>
+        </p>
+      </footer>
+    </div>
+    <script>
+      const root = document.documentElement;
+      const KEY = 'names-generator:theme';
+      const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const current = () =>
+        root.getAttribute('data-user-color-scheme') ??
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const label = () => {
+        if (btn) btn.textContent = current() === 'dark' ? '切到亮色' : '切到暗色';
+      };
+      btn?.addEventListener('click', () => {
+        const next = current() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-user-color-scheme', next);
+        try {
+          localStorage.setItem(KEY, next);
+        } catch (e) {}
+        label();
+      });
+      label();
+    </script>
+  </body>
+</html>
