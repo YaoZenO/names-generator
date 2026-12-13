@@ -5,15 +5,17 @@
 - 目标地址：<https://names.040925.xyz>（子域，指向本仓库的 Vercel 项目）——**尚未部署**
 - 主站：<https://www.040925.xyz>（kasai-space，主站只挂一个入口链接）
 
-## 当前进度（P0）
+## 当前进度
 
 | 项 | 状态 |
 |---|---|
-| 工具箱页 `/` | 已完成 |
-| 人名生成器 `/name/` | 已完成 |
-| 其余 11 个生成器 | 待开放（入口在工具箱页显示为「待开放」，不可点） |
-| 暗色模式 | 已实现（系统偏好 + 手动切换） |
-| 稀有度档位 UI | 未实现（人名无稀有度；带稀有度的生成器开放时一起做） |
+| 工具箱页 `/` | 已完成，12 个入口全部可点 |
+| 12 个生成器页 | 全部完成：人名、法号、门派、国家、据点、地域、功法、秘籍、生灵、材料、法宝、丹药 |
+| 档位 UI | 已实现（带稀有度的 9 个生成器有档位；人名与门派词库本身不分档） |
+| 暗色模式 | 已实现（URL 参数 > 手动保存 > 系统偏好） |
+
+内容版式参考 maliang 的工具页七段骨架（Hero → 工具 → 三步 → 特性 → FAQ → 相关 → 页脚），
+但**文案全部自写**，只描述本项目真实具备的能力，不写实现里没有的功能。
 
 ## 架构
 
@@ -26,17 +28,26 @@
 
 ```
 src/
-  layouts/BaseLayout.astro    页面外壳、主题脚本、页脚署名
-  lib/generators.js           生成器统一出口（只做再导出）
-  pages/index.astro           工具箱页
-  pages/name/index.astro      人名生成器页
-  scripts/name-page.js        人名页客户端逻辑
-  styles/tokens.css           设计 token（明暗两态）
-  styles/site.css             布局与组件
-  vendor/hetu/                词库与算法（MIT，见 LICENSE）
+  layouts/BaseLayout.astro      页面外壳、主题脚本、页脚署名
+  lib/generators.js             生成器统一出口（只做再导出）
+  lib/generator-configs.js      12 个生成器的配置（参数、调用方式、文案）
+  pages/index.astro             工具箱页
+  pages/[slug]/index.astro      生成器页模板（动态路由，12 个静态产物）
+  scripts/boot.js               按 data-generator 动态加载入口
+  scripts/generator-page.js     通用客户端逻辑
+  scripts/entries/<slug>.js     12 个入口，各自只引入本页用到的函数与选项表
+  styles/tokens.css             设计 token（明暗两态）
+  styles/site.css               布局与组件
+  vendor/hetu/                  词库与算法（MIT，见 LICENSE）
 tools/
-  check-wordbanks.mjs         词库规模 + 再导出清单核对
+  check-wordbanks.mjs           词库规模 + 死数据 + 再导出清单核对
+  check-naming.mjs              包名与主人定名一致性核对
 ```
+
+**分包现状（如实记录）**：入口按生成器拆成了 12 个小 chunk，但 vendor 的 12 个函数在同一个源文件里，
+打包器把词库合并进了一个共享块（`generator-page.*.js`，约 37 KB），**每个生成器页都会加载全部词库**。
+全部 JS 合计约 43 KB。要做到按生成器真正隔离数据，需要把 vendor 源码拆成按函数分文件，
+本项目没有改动 vendor 源码，保留原样。
 
 ## 词库来源与许可
 
@@ -71,7 +82,7 @@ npm install
 npm run dev        # 开发服务器
 npm run build      # 构建到 dist/
 npm run preview    # 预览产物
-npm run check      # 词库规模与再导出清单核对
+npm run check      # 词库规模 / 死数据 / 再导出清单 / 命名一致性
 ```
 
 Node 版本要求与主站一致（主站使用 v24.14.1）。
