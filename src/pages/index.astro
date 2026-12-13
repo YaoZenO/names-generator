@@ -1,45 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-// 生成器清单。live=false 表示尚未开放，入口不可点（不做空洞页面）。
+// 生成器清单。描述只写各函数真实支持的参数。
 // 描述文字来自各函数真实支持的参数（核对 src/vendor/hetu/src/index.js 与 index.d.ts）。
 const groups = [
   {
     name: '人物',
     items: [
-      { slug: 'name', name: '人名', desc: '姓氏加名字，可指定性别、样式、姓氏与中间字', live: true },
-      { slug: 'dao', name: '法号', desc: '可指定性别、称号与首字，带稀有度', live: false },
+      { slug: 'name', name: '人名', desc: '姓氏加名字，可指定性别、样式、姓氏与中间字' },
+      { slug: 'dao', name: '法号', desc: '可指定性别、称号与首字，带稀有度' },
     ],
   },
   {
     name: '势力与地理',
     items: [
-      { slug: 'clan', name: '门派', desc: '可指定类别', live: false },
-      { slug: 'nation', name: '国家', desc: '可指定类别，带稀有度', live: false },
-      { slug: 'location', name: '据点', desc: '可指定类别，带稀有度', live: false },
-      { slug: 'zone', name: '地域', desc: '可指定类别，带稀有度', live: false },
+      { slug: 'clan', name: '门派', desc: '可指定类别' },
+      { slug: 'nation', name: '国家', desc: '可指定类别，带稀有度' },
+      { slug: 'location', name: '据点', desc: '可指定类别，带稀有度' },
+      { slug: 'zone', name: '地域', desc: '可指定类别，带稀有度' },
     ],
   },
   {
     name: '功法与典籍',
     items: [
-      { slug: 'skill', name: '功法', desc: '可指定长度、类别、前缀与数词，带稀有度', live: false },
-      { slug: 'book', name: '秘籍', desc: '可指定长度、前缀、类别与后缀，带稀有度', live: false },
+      { slug: 'skill', name: '功法', desc: '可指定长度、类别、前缀与数词，带稀有度' },
+      { slug: 'book', name: '秘籍', desc: '可指定长度、前缀、类别与后缀，带稀有度' },
     ],
   },
   {
     name: '生灵与器物',
     items: [
-      { slug: 'creature', name: '生灵', desc: '可指定类别与稀有度', live: false },
-      { slug: 'material', name: '材料', desc: '可指定类别、稀有度与后缀', live: false },
-      { slug: 'talisman', name: '法宝', desc: '可指定类别、稀有度与后缀', live: false },
-      { slug: 'alchemy', name: '丹药', desc: '可指定类别', live: false },
+      { slug: 'creature', name: '生灵', desc: '可指定类别与稀有度' },
+      { slug: 'material', name: '材料', desc: '可指定类别、稀有度与后缀' },
+      { slug: 'talisman', name: '法宝', desc: '可指定类别、稀有度与后缀' },
+      { slug: 'alchemy', name: '丹药', desc: '可指定类别' },
     ],
   },
 ];
 
 const total = groups.reduce((n, g) => n + g.items.length, 0);
-const liveCount = groups.reduce((n, g) => n + g.items.filter((i) => i.live).length, 0);
 ---
 
 <BaseLayout
@@ -58,9 +57,9 @@ const liveCount = groups.reduce((n, g) => n + g.items.filter((i) => i.live).leng
 
   <div class="stat-row">
     <div class="stat">
-      <span class="stat-label">已开放</span>
-      <span class="stat-value">{liveCount}</span>
-      <span class="stat-suffix">共 {total} 个生成器，其余待开放</span>
+      <span class="stat-label">生成器</span>
+      <span class="stat-value">{total}</span>
+      <span class="stat-suffix">人物、势力地理、功法典籍、生灵器物</span>
     </div>
     <div class="stat">
       <span class="stat-label">词库</span>
@@ -76,28 +75,20 @@ const liveCount = groups.reduce((n, g) => n + g.items.filter((i) => i.live).leng
 
   <section class="section">
     <h2 class="section-title">按用途分组</h2>
-    <p class="section-note">每个入口只写它实际支持的参数，不做统一表单。未开放的入口不可点。</p>
+    <p class="section-note">每个入口只写它实际支持的参数，不做统一表单。</p>
 
     {
       groups.map((g) => (
         <div class="group">
           <div class="group-name">{g.name}</div>
           <div class="entries">
-            {g.items.map((it) =>
-              it.live ? (
-                <a class="entry" href={`/${it.slug}/`}>
-                  <span class="entry-name">{it.name}</span>
-                  <span class="entry-desc">{it.desc}</span>
-                  <span class="entry-go">进入 →</span>
-                </a>
-              ) : (
-                <span class="entry" aria-disabled="true">
-                  <span class="entry-name">{it.name}</span>
-                  <span class="entry-desc">{it.desc}</span>
-                  <span class="entry-go">待开放</span>
-                </span>
-              ),
-            )}
+            {g.items.map((it) => (
+              <a class="entry" href={`/${it.slug}/`}>
+                <span class="entry-name">{it.name}</span>
+                <span class="entry-desc">{it.desc}</span>
+                <span class="entry-go">进入 →</span>
+              </a>
+            ))}
           </div>
         </div>
       ))

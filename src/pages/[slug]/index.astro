@@ -1,0 +1,243 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { GENERATORS } from '../../lib/generator-configs.js';
+
+export function getStaticPaths() {
+  return GENERATORS.map((g) => ({ params: { slug: g.slug }, props: { g } }));
+}
+
+const { g } = Astro.props;
+const others = GENERATORS.filter((x) => x.slug !== g.slug);
+
+// 选项值来源在客户端由入口脚本注入；这里只需要静态选项与占位
+const controlCount = g.options.length + 1; // 条件数 + 数量
+
+const steps = [
+  {
+    n: '01',
+    t: '选条件',
+    d: '每个生成器只暴露它实际支持的参数，不指定就走随机。',
+  },
+  {
+    n: '02',
+    t: '摇签',
+    d: '一次摇出 12 条候选，同一批不重复。',
+  },
+  {
+    n: '03',
+    t: '钉住与复制',
+    d: '看中的钉住，重摇只换未钉住的；条件与钉住状态写进地址栏。',
+  },
+];
+
+const features = [
+  {
+    t: '条件写进地址栏',
+    d: '刷新页面或把链接发给别人，条件与钉住的候选都还在。',
+  },
+  {
+    t: '钉住与局部重摇',
+    d: '重摇只换未钉住的候选，已钉住的保持不动。',
+  },
+  {
+    t: '复制有可见反馈',
+    d: '成功显示「已复制」，失败有文字提示，不会静默失败。',
+  },
+  {
+    t: '纯前端，不上传',
+    d: '生成全部在浏览器端完成，填写的条件不离开本机。',
+  },
+  {
+    t: '词库来源可查',
+    d: '来自 MIT 许可的开源包，许可证全文可在页脚打开。',
+  },
+  g.hasRarity
+    ? {
+        t: '档位三重编码',
+        d: '档位同时用文字标签、左侧刻度粗细与名字字重表达，不靠颜色单独承载。',
+      }
+    : {
+        t: '同批去重',
+        d: '一次生成的候选不会重复，重摇时也会避开已钉住的名字。',
+      },
+];
+
+const faqs = [
+  {
+    q: '生成的候选会重复吗？',
+    a: '同一批不会重复。重摇时会避开已钉住的名字，所以钉住的不会被顶掉。',
+  },
+  {
+    q: '钉住的候选刷新页面会丢吗？',
+    a: '不会。钉住状态写在地址栏里，刷新或分享链接都会还原。',
+  },
+  {
+    q: '我填的条件会被上传吗？',
+    a: '不会。这个站没有后端，生成在浏览器端完成。',
+  },
+  {
+    q: '词库从哪来？',
+    a: '来自 random_chinese_fantasy_names 0.1.18，MIT 许可，许可证全文在页脚。',
+  },
+  g.hasRarity
+    ? {
+        q: '档位是怎么定的？',
+        a: '每次生成按概率抽档，档位同时决定用哪一档词库，所以高档位的用词更贵重。',
+      }
+    : {
+        q: '为什么这个生成器没有档位？',
+        a: '这个词库本身不分档，只有带稀有度的生成器才有档位。',
+      },
+];
+---
+
+<BaseLayout title={g.title} description={g.lead}>
+  <div data-generator={g.slug}>
+    <nav class="crumb" aria-label="面包屑">
+      <a href="https://www.040925.xyz">主站</a> / <a href="/">工具</a> / {g.name}
+    </nav>
+
+    <div class="eyebrow">Name Generator · {g.name}</div>
+    <h1 class="page-title">{g.h1}</h1>
+    <p class="lead">{g.lead}</p>
+
+    <div class="stat-row">
+      <div class="stat">
+        <span class="stat-label">可调条件</span>
+        <span class="stat-value">{controlCount}</span>
+        <span class="stat-suffix">个，全部可留空走随机</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">每次生成</span>
+        <span class="stat-value">12</span>
+        <span class="stat-suffix">条候选，可改 24 / 48</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">词库</span>
+        <span class="stat-value">MIT</span>
+        <span class="stat-suffix">random_chinese_fantasy_names</span>
+      </div>
+    </div>
+
+    <section class="section" aria-labelledby="tool-heading">
+      <h2 class="section-title" id="tool-heading">交互工具就在本页</h2>
+      <p class="section-note">条件与钉住状态会写进地址栏，刷新或分享后仍在。</p>
+
+      <div class="controls" role="group" aria-label="生成条件">
+        {
+          g.options.map((opt) => (
+            <label class="field">
+              <span class="field-label">{opt.label}</span>
+              {opt.type === 'select' ? (
+                <select class="select" data-opt={opt.key}>
+                  {opt.choices
+                    ? opt.choices.map(([value, label]) => (
+                        <option value={value}>{label}</option>
+                      ))
+                    : <option value="random">随机</option>}
+                </select>
+              ) : (
+                <input
+                  class="input"
+                  type="text"
+                  data-opt={opt.key}
+                  maxlength={opt.maxlength}
+                  placeholder={opt.placeholder}
+                />
+              )}
+            </label>
+          ))
+        }
+        <label class="field">
+          <span class="field-label">数量</span>
+          <select class="select" data-opt="__count">
+            <option value="12">12</option>
+            <option value="24">24</option>
+            <option value="48">48</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn" type="button" data-act="reroll">重摇未钉住</button>
+        <button class="btn ghost" type="button" data-act="copy-all">全部复制</button>
+        <button class="btn ghost" type="button" data-act="clear">清空</button>
+        <button class="theme-toggle" type="button" data-theme-toggle>切到暗色</button>
+      </div>
+
+      <p class="status" data-status aria-live="polite">尚未生成。</p>
+
+      <div class="lots" data-lots role="list"></div>
+
+      <p class="legend">
+        <b>钉住</b>的候选在重摇时保留。钉住状态由「已钉」文字、<code>aria-pressed</code> 与左侧刻度线共同标记，
+        不靠颜色单独承载。复制失败会有文字提示，不会静默失败。
+      </p>
+    </section>
+
+    <section class="section" aria-labelledby="steps-heading">
+      <h2 class="section-title" id="steps-heading">从选条件到带走，三步完成</h2>
+      <div class="cards">
+        {
+          steps.map((s) => (
+            <article class="card">
+              <h3 class="card-title">
+                <span class="card-num">{s.n}</span>
+                {s.t}
+              </h3>
+              <p class="card-text">{s.d}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="features-heading">
+      <h2 class="section-title" id="features-heading">这个工具怎么工作</h2>
+      <div class="cards cards--two">
+        {
+          features.map((f) => (
+            <article class="card">
+              <h3 class="card-title">{f.t}</h3>
+              <p class="card-text">{f.d}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="faq-heading">
+      <h2 class="section-title" id="faq-heading">常见问题</h2>
+      <div class="faq">
+        {
+          faqs.map((f) => (
+            <details class="faq-item">
+              <summary class="faq-q">{f.q}</summary>
+              <p class="faq-a">{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="related-heading">
+      <h2 class="section-title" id="related-heading">其他生成器</h2>
+      <div class="entries">
+        {
+          others.map((o) => (
+            <a class="entry" href={`/${o.slug}/`}>
+              <span class="entry-name">{o.name}</span>
+              <span class="entry-desc">{o.lead}</span>
+              <span class="entry-go">进入 →</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { bootGenerator } from '../../scripts/boot.js';
+    bootGenerator(document.querySelector('[data-generator]'));
+  </script>
+</BaseLayout>

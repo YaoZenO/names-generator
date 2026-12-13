@@ -1,4 +1,4 @@
-// 人名生成器页的客户端逻辑
+// 生成器页通用客户端逻辑
 //
 // 机制对应（kasai-space DESIGN-PHILOSOPHY §11.1）：
 //   M1 分类即地址   —— 条件与钉住状态写进 URL query，可分享可刷新
@@ -6,108 +6,95 @@
 //   M11 状态分层    —— 下拉类偏好落 localStorage；文本输入只进 URL，不落盘
 //   M12 结果可带走   —— 复制有成功 / 失败可见反馈，失败不静默
 //
+// 档位三重编码（§6 可访问性）：文字标签 + 左侧刻度粗细 + 名字字重，颜色只做辅助。
+//
 // 动态（§3.1 至少两类辅助动态 + 完整状态）：
 //   A 抽签落位：生成时每支签自上方落下并归正，错峰 30ms
-//   B 重摇替换：未钉住的签先退场再落新签，钉住的保持不动
+//   B 重摇替换：未钉住的签换新，钉住的保持不动
 //   C 即时反馈：钉住 / 复制状态切换后 1.4 秒恢复
 //   reduce-motion 下全部降级为即时切换
 
-import { getName } from '../lib/generators.js';
+import { rarityNames } from '../vendor/hetu/src/constants.js';
 
-const PREFS_KEY = 'names-generator:name-prefs';
+const PREFS_KEY = 'names-generator:prefs';
 const FEEDBACK_MS = 1400;
 
-/** 读取控件当前值 */
-function readOptions(root) {
-  const get = (k) => root.querySelector(`[data-opt="${k}"]`);
-  const sex = get('sex')?.value ?? '';
-  const style = get('style')?.value ?? '';
-  const family = (get('family')?.value ?? '').trim();
-  const middle = (get('middle')?.value ?? '').trim();
-  const count = Number.parseInt(get('count')?.value ?? '12', 10) || 12;
-  return { sex, style, family, middle, count };
+function readVals(root, config) {
+  const vals = {};
+  for (const opt of config.options) {
+    const el = root.querySelector(`[data-opt="${opt.key}"]`);
+    if (!el) continue;
+    vals[opt.key] = el.value ?? '';
+  }
+  return vals;
 }
 
-/** 把控件值翻译成 getName 的 options */
-function toGenOptions(o) {
-  const opt = {};
-  if (o.sex === 'female') opt.isFemale = true;
-  else if (o.sex === 'male') opt.isFemale = false;
-  if (o.style) opt.style = o.style;
-  if (o.family) opt.familyName = o.family;
-  if (o.middle) opt.middleCharacter = o.middle;
-  return opt;
+function applyVals(root, config, vals) {
+  for (const opt of config.options) {
+    const el = root.querySelector(`[data-opt="${opt.key}"]`);
+    if (el && vals[opt.key] !== undefined) el.value = vals[opt.key];
+  }
 }
 
-/** 生成去重后的候选；getName 可能重复，这里用 Set 收敛并限制重试次数 */
-function roll(o, exclude = new Set()) {
-  const want = o.count;
+function normalize(raw) {
+  return raw.map((it) =>
+    typeof it === 'string' ? { name: it } : { name: it.name, rarity: it.rarity },
+  );
+}
+
+/** 生成去重后的候选；避开 exclude 里的名字，限制重试次数 */
+function roll(fn, config, vals, count, exclude = new Set()) {
   const out = [];
   const seen = new Set(exclude);
-  for (let i = 0; i < 300 && out.length < want; i += 1) {
-    const batch = getName(want, toGenOptions(o));
-    for (const n of batch) {
-      if (!seen.has(n)) {
-        seen.add(n);
-        out.push(n);
-        if (out.length >= want) break;
+  for (let i = 0; i < 300 && out.length < count; i += 1) {
+    const batch = normalize(fn(count, ...config.build(vals)));
+    for (const it of batch) {
+      if (!seen.has(it.name)) {
+        seen.add(it.name);
+        out.push(it);
+        if (out.length >= count) break;
       }
     }
   }
   return out;
 }
 
-function writeUrl(o, pinned) {
+function writeUrl(config, vals, pinned) {
   const p = new URLSearchParams();
-  if (o.sex) p.set('sex', o.sex);
-  if (o.style) p.set('style', o.style);
-  if (o.family) p.set('family', o.family);
-  if (o.middle) p.set('middle', o.middle);
-  if (o.count !== 12) p.set('count', String(o.count));
+  for (const opt of config.options) {
+    const v = vals[opt.key];
+    if (v !== undefined && v !== '' && v !== 'random') p.set(opt.key, v);
+  }
   if (pinned.length) p.set('pin', pinned.join(','));
   const qs = p.toString();
   history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
 }
 
-function readUrl() {
+function readUrl(config) {
   const p = new URLSearchParams(location.search);
-  return {
-    sex: p.get('sex') ?? '',
-    style: p.get('style') ?? '',
-    family: p.get('family') ?? '',
-    middle: p.get('middle') ?? '',
-    count: Number.parseInt(p.get('count') ?? '12', 10) || 12,
-    pin: (p.get('pin') ?? '').split(',').filter(Boolean),
-  };
+  const vals = {};
+  for (const opt of config.options) {
+    vals[opt.key] = p.get(opt.key) ?? (opt.type === 'select' ? 'random' : '');
+  }
+  return { vals, pin: (p.get('pin') ?? '').split(',').filter(Boolean) };
 }
 
-function applyOptions(root, o) {
-  const set = (k, v) => {
-    const el = root.querySelector(`[data-opt="${k}"]`);
-    if (el) el.value = v;
-  };
-  set('sex', o.sex);
-  set('style', o.style);
-  set('family', o.family);
-  set('middle', o.middle);
-  set('count', String(o.count));
-}
-
-function savePrefs(o) {
+function savePrefs(config, vals) {
   try {
-    // 只落下拉类偏好；文本输入（姓氏 / 中间字）不落盘
-    localStorage.setItem(
-      PREFS_KEY,
-      JSON.stringify({ sex: o.sex, style: o.style, count: o.count }),
-    );
+    // 只落下拉类偏好；文本输入不落盘
+    const keep = {};
+    for (const opt of config.options) {
+      if (opt.type === 'select') keep[opt.key] = vals[opt.key];
+    }
+    localStorage.setItem(`${PREFS_KEY}:${config.slug}`, JSON.stringify(keep));
   } catch (e) {
     /* 隐私模式下 localStorage 不可用，忽略 */
   }
 }
 
-function loadPrefs() {
+function loadPrefs(config) {
   try {
-    const raw = localStorage.getItem(PREFS_KEY);
+    const raw = localStorage.getItem(`${PREFS_KEY}:${config.slug}`);
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
@@ -139,18 +126,43 @@ async function copyText(text) {
   }
 }
 
-export function mountNamePage(root) {
+/**
+ * @param {HTMLElement} root  带 data-generator 的容器
+ * @param {object} config     来自 generator-configs.js
+ * @param {Function} fn       vendor 的生成函数
+ * @param {object} sources    选项值来源（vendor 导出的数组与名称映射）
+ */
+export function mountGeneratorPage(root, config, fn, sources = {}) {
   const lotsEl = root.querySelector('[data-lots]');
   const statusEl = root.querySelector('[data-status]');
   if (!lotsEl || !statusEl) return;
 
+  // 选项值来自 vendor 导出的数组，页面静态 HTML 里只有「随机」，这里补齐
+  for (const opt of config.options) {
+    if (opt.type !== 'select' || opt.choices) continue;
+    const el = root.querySelector(`[data-opt="${opt.key}"]`);
+    if (!el) continue;
+    for (const [value, label] of resolveChoices(opt, sources)) {
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = label;
+      el.append(o);
+    }
+  }
+
   const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let batch = 0; // M8 竞态守卫
-  let items = []; // [{ name, pinned }]
+  let batch = 0;
+  let items = [];
   let feedbackTimer = 0;
 
   const say = (msg) => {
     statusEl.textContent = msg;
+  };
+
+  const count = () => {
+    const el = root.querySelector('[data-opt="__count"]');
+    const n = Number.parseInt(el?.value ?? '12', 10);
+    return Number.isFinite(n) && n > 0 ? n : 12;
   };
 
   const flushFeedback = (btn, text) => {
@@ -164,7 +176,7 @@ export function mountNamePage(root) {
     }, FEEDBACK_MS);
   };
 
-  const render = ({ enter = 'drop', exitFirst = false } = {}) => {
+  const render = ({ empty = false } = {}) => {
     lotsEl.textContent = '';
     const reduced = prefersReduced.matches;
 
@@ -173,7 +185,8 @@ export function mountNamePage(root) {
       row.className = 'lot';
       row.setAttribute('role', 'listitem');
       row.dataset.pinned = it.pinned ? 'true' : 'false';
-      if (!reduced && enter === 'drop' && !it.pinned) {
+      if (it.rarity) row.dataset.tier = it.rarity;
+      if (!reduced && !it.pinned) {
         row.style.setProperty('--stagger', `${i * 30}ms`);
         row.classList.add('lot--enter');
       }
@@ -181,6 +194,10 @@ export function mountNamePage(root) {
       const tick = document.createElement('span');
       tick.className = 'tick';
       tick.setAttribute('aria-hidden', 'true');
+
+      const tier = document.createElement('span');
+      tier.className = 'tier';
+      tier.textContent = it.rarity ? (rarityNames[it.rarity] ?? it.rarity) : '';
 
       const name = document.createElement('span');
       name.className = 'name';
@@ -214,42 +231,40 @@ export function mountNamePage(root) {
       });
 
       ops.append(pin, copy);
-      row.append(tick, name, ops);
+      row.append(tick, tier, name, ops);
       lotsEl.append(row);
     });
 
-    if (!items.length) {
-      say(exitFirst ? '已清空。' : '尚未生成。');
-    }
+    if (empty || !items.length) say(empty ? '已清空。' : '尚未生成。');
   };
 
   const sync = () => {
-    const o = readOptions(root);
-    writeUrl(o, items.filter((x) => x.pinned).map((x) => x.name));
-    savePrefs(o);
+    const vals = readVals(root, config);
+    writeUrl(config, vals, items.filter((x) => x.pinned).map((x) => x.name));
+    savePrefs(config, vals);
   };
 
   const generate = () => {
-    const o = readOptions(root);
-    const my = ++batch; // M8：之后的批次会让本次作废
-    const names = roll(o);
+    const vals = readVals(root, config);
+    const my = ++batch;
+    const fresh = roll(fn, config, vals, count());
     if (my !== batch) return;
-    items = names.map((n) => ({ name: n, pinned: false }));
-    render({ enter: 'drop' });
+    items = fresh.map((it) => ({ ...it, pinned: false }));
+    render();
     sync();
     say(`已生成 ${items.length} 条。`);
   };
 
   const reroll = () => {
-    const o = readOptions(root);
+    const vals = readVals(root, config);
     const my = ++batch;
     const pinned = items.filter((x) => x.pinned);
     const keep = new Set(pinned.map((x) => x.name));
-    const need = Math.max(0, o.count - pinned.length);
-    const fresh = roll({ ...o, count: need }, keep);
+    const need = Math.max(0, count() - pinned.length);
+    const fresh = roll(fn, config, vals, need, keep);
     if (my !== batch) return;
-    items = [...pinned, ...fresh.map((n) => ({ name: n, pinned: false }))];
-    render({ enter: 'drop' });
+    items = [...pinned, ...fresh.map((it) => ({ ...it, pinned: false }))];
+    render();
     sync();
     say(`已重摇 ${fresh.length} 条，保留钉住 ${pinned.length} 条。`);
   };
@@ -268,11 +283,10 @@ export function mountNamePage(root) {
   root.querySelector('[data-act="clear"]')?.addEventListener('click', () => {
     ++batch;
     items = [];
-    render({ exitFirst: true });
+    render({ empty: true });
     sync();
   });
 
-  // 控件变化即重摇（钉住的保留）
   root.querySelectorAll('[data-opt]').forEach((el) => {
     el.addEventListener('change', () => {
       if (items.length) reroll();
@@ -282,28 +296,40 @@ export function mountNamePage(root) {
   });
 
   // 初始化：URL 优先，其次 localStorage 偏好，最后默认值
-  const fromUrl = readUrl();
+  const fromUrl = readUrl(config);
   const hasUrlState = location.search.length > 1;
-  const prefs = hasUrlState ? null : loadPrefs();
-  applyOptions(root, {
-    sex: fromUrl.sex || prefs?.sex || '',
-    style: fromUrl.style || prefs?.style || '',
-    family: fromUrl.family,
-    middle: fromUrl.middle,
-    count: fromUrl.count || prefs?.count || 12,
-  });
+  const prefs = hasUrlState ? null : loadPrefs(config);
+  const initial = { ...fromUrl.vals };
+  if (prefs) {
+    for (const k of Object.keys(prefs)) {
+      if (initial[k] === 'random' || initial[k] === '') initial[k] = prefs[k];
+    }
+  }
+  applyVals(root, config, initial);
 
   if (fromUrl.pin.length) {
-    const o = readOptions(root);
+    const vals = readVals(root, config);
     const keep = new Set(fromUrl.pin);
-    const fresh = roll({ ...o, count: Math.max(0, o.count - fromUrl.pin.length) }, keep);
+    const fresh = roll(fn, config, vals, Math.max(0, count() - fromUrl.pin.length), keep);
     items = [
       ...fromUrl.pin.map((n) => ({ name: n, pinned: true })),
-      ...fresh.map((n) => ({ name: n, pinned: false })),
+      ...fresh.map((it) => ({ ...it, pinned: false })),
     ];
-    render({ enter: 'drop' });
+    render();
     say(`已生成 ${items.length} 条，其中 ${fromUrl.pin.length} 条已钉住。`);
   } else {
     generate();
   }
+}
+
+/** 把配置里的选项渲染成 <option> 列表所需的 [value, label] 数组 */
+export function resolveChoices(opt, sources) {
+  if (opt.choices) return opt.choices;
+  const arr = sources[opt.source];
+  if (!Array.isArray(arr)) return [['random', '随机']];
+  const labels = opt.labels ? sources[opt.labels] : null;
+  return [
+    ['random', '随机'],
+    ...arr.map((v) => [v, labels && labels[v] ? labels[v] : v]),
+  ];
 }

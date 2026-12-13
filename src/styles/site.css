@@ -558,3 +558,81 @@ code {
     transform: none;
   }
 }
+
+/* ---------- 内容版式：三步 / 特性 / FAQ ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cards--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card {
+  border: 1px solid transparent;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.card:hover {
+  border-color: var(--line);
+  background: var(--accent-soft);
+}
+
+.card-title {
+  font-size: 16px;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.card-num {
+  font-family: var(--font-serif-title);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.card-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.faq-item {
+  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+}
+
+.faq-item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-q {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+}
+
+.faq-a {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* 无档位的生成器不占标签位 */
+.tier:empty {
+  display: none;
+}
+
+@media (max-width: 780px) {
+  .cards,
+  .cards--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
