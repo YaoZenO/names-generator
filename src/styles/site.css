@@ -84,12 +84,12 @@ code {
   font-size: clamp(32px, 5vw, 62px);
   line-height: 1.08;
   font-weight: 800;
-  max-width: 860px;
   margin: 0 0 16px;
 }
 
+/* 不限宽：短导语让它跑到容器边，不在右侧留空。
+   （此前抄了参考站的 760px，那是给八十字长段落用的，这里文案短，折行会断在句子中间。） */
 .lead {
-  max-width: 760px;
   font-size: 17px;
   color: var(--ink-2);
   margin: 0 0 28px;
